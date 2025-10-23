@@ -82,6 +82,10 @@
     uint
     (list 50 uint)
 )
+(define-map certifier-certificates
+    principal
+    (list 200 uint)
+)
 
 (define-read-only (get-farm (farm-id uint))
     (map-get? farms farm-id)
@@ -105,6 +109,10 @@
 
 (define-read-only (get-farm-inspections (farm-id uint))
     (default-to (list) (map-get? farm-inspections farm-id))
+)
+
+(define-read-only (get-certifier-certificates (certifier principal))
+    (default-to (list) (map-get? certifier-certificates certifier))
 )
 
 (define-read-only (is-certificate-valid (cert-id uint))
@@ -248,6 +256,7 @@
         (let (
                 (current-certs (get-farm-certifications farm-id))
                 (certifier-data (unwrap! (get-certifier tx-sender) ERR_NOT_FOUND))
+                (portfolio (get-certifier-certificates tx-sender))
             )
             (map-set farm-certifications farm-id
                 (unwrap! (as-max-len? (append current-certs cert-id) u20)
@@ -257,6 +266,11 @@
             (map-set certifiers tx-sender
                 (merge certifier-data { total-certs-issued: (+ (get total-certs-issued certifier-data) u1) })
             )
+
+            (map-set certifier-certificates tx-sender
+                (unwrap! (as-max-len? (append portfolio cert-id) u200)
+                    ERR_INVALID_PARAMS
+                ))
         )
 
         (var-set next-cert-id (+ cert-id u1))
