@@ -317,3 +317,47 @@
         (ok true)
     )
 )
+
+(define-data-var ofp-meta-owner principal tx-sender)
+(define-data-var ofp-meta-uri (optional (string-utf8 256)) none)
+(define-data-var ofp-meta-hash (optional (buff 32)) none)
+
+(define-read-only (ofp-get-metadata)
+    {
+        uri: (var-get ofp-meta-uri),
+        hash: (var-get ofp-meta-hash),
+    }
+)
+
+(define-read-only (ofp-get-metadata-owner)
+    (var-get ofp-meta-owner)
+)
+
+(define-public (ofp-set-metadata
+        (uri (string-utf8 256))
+        (hash (buff 32))
+    )
+    (begin
+        (asserts! (is-eq tx-sender (var-get ofp-meta-owner)) ERR_UNAUTHORIZED)
+        (var-set ofp-meta-uri (some uri))
+        (var-set ofp-meta-hash (some hash))
+        (ok true)
+    )
+)
+
+(define-public (ofp-clear-metadata)
+    (begin
+        (asserts! (is-eq tx-sender (var-get ofp-meta-owner)) ERR_UNAUTHORIZED)
+        (var-set ofp-meta-uri none)
+        (var-set ofp-meta-hash none)
+        (ok true)
+    )
+)
+
+(define-public (ofp-transfer-meta-ownership (new-owner principal))
+    (begin
+        (asserts! (is-eq tx-sender (var-get ofp-meta-owner)) ERR_UNAUTHORIZED)
+        (var-set ofp-meta-owner new-owner)
+        (ok true)
+    )
+)
